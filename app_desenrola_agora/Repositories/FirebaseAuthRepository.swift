@@ -13,12 +13,15 @@ final class FirebaseAuthRepository: AuthRepository {
     /// `addStateDidChangeListener` é o mesmo mecanismo no SDK iOS.
     func observarUsuarioLogado() -> AsyncStream<Usuario?> {
         AsyncStream { continuation in
+            let auth = self.auth
             let handle = auth.addStateDidChangeListener { _, usuarioFirebase in
                 let usuario = usuarioFirebase.map { Usuario(uid: $0.uid, email: $0.email ?? "") }
                 continuation.yield(usuario)
             }
             continuation.onTermination = { _ in
-                self.auth.removeStateDidChangeListener(handle)
+                Task { @MainActor in
+                    auth.removeStateDidChangeListener(handle)
+                }
             }
         }
     }

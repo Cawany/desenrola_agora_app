@@ -13,6 +13,8 @@ final class PluggyConnectBridge: NSObject, WKScriptMessageHandler {
     private let aoConectar: (String) -> Void
     private let aoErrar: (String) -> Void
     private let aoFechar: () -> Void
+    /// Abre a página de autorização do banco/MeuPluggy (OAuth).
+    private let aoAbrirAutorizacao: (URL) -> Void
 
     /// Precisa ser IDÊNTICO ao nome usado em
     /// `window.webkit.messageHandlers.<nome>.postMessage(...)` no HTML —
@@ -22,11 +24,13 @@ final class PluggyConnectBridge: NSObject, WKScriptMessageHandler {
     init(
         aoConectar: @escaping (String) -> Void,
         aoErrar: @escaping (String) -> Void,
-        aoFechar: @escaping () -> Void
+        aoFechar: @escaping () -> Void,
+        aoAbrirAutorizacao: @escaping (URL) -> Void
     ) {
         self.aoConectar = aoConectar
         self.aoErrar = aoErrar
         self.aoFechar = aoFechar
+        self.aoAbrirAutorizacao = aoAbrirAutorizacao
     }
 
     /// Equivalente conjunto às três funções `@JavascriptInterface` do Android.
@@ -45,6 +49,16 @@ final class PluggyConnectBridge: NSObject, WKScriptMessageHandler {
             aoErrar(corpo["mensagem"] as? String ?? "Erro desconhecido")
         case "fechar":
             aoFechar()
+        case "abrirOauth":
+            // Só aceita endereços HTTPS vindos do widget.
+            if let texto = corpo["url"] as? String,
+               let url = URL(string: texto),
+               url.scheme?.lowercased() == "https" {
+                aoAbrirAutorizacao(url)
+            }
+        case "diagnostico":
+            // DIAGNÓSTICO TEMPORÁRIO: o HTML já manda o texto sem tokens nem dados pessoais.
+            print("PluggyConnect: diagnóstico → \(corpo["detalhe"] as? String ?? "(vazio)")")
         default:
             break
         }

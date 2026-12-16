@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseAuth
 
 /// Tela principal do aplicativo com resumo de gastos, gráficos por categoria,
 /// últimas transações e botão para disparar sincronização com o Pluggy.
@@ -11,6 +10,7 @@ struct HomeView: View {
 
     @State private var sincronizando = false
     @State private var mensagemSincronizacao: String?
+    @State private var transacaoEditando: Transacao?
 
     var body: some View {
         ScrollView {
@@ -21,14 +21,7 @@ struct HomeView: View {
                         Text("Suas finanças").font(.headline)
                     }
                     Spacer()
-                    Button(action: aoAbrirConfiguracoes) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 24, weight: .medium))
-                            .foregroundStyle(Color.accentColor)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(Color.accentColor.opacity(0.15)))
-                    }
-                    .accessibilityLabel("Configurações")
+                    botaoConfiguracoes
                 }
 
                 switch viewModel.viewState {
@@ -50,11 +43,11 @@ struct HomeView: View {
                     }
                     .padding(24)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 20).fill(Color.accentColor))
+                    .background(RoundedRectangle(cornerRadius: 20).fill(AtribuicaoDasCores.gastoDoMes))
 
                     VStack(alignment: .leading) {
                         Text("Gasto por categoria").fontWeight(.semibold)
-                        
+
                         VStack {
                             CategoryPieChart(dados: gastoPorCategoria)
                         }
@@ -64,7 +57,7 @@ struct HomeView: View {
 
                     VStack(alignment: .leading) {
                         Text("Últimas transações").fontWeight(.semibold)
-                        TransactionList(transacoes: recentes)
+                        TransactionList(transacoes: recentes, aoTocar: { transacaoEditando = $0 })
                     }
                 }
 
@@ -90,37 +83,56 @@ struct HomeView: View {
             }
             .padding(16)
         }
+        .sheet(item: $transacaoEditando) { transacao in
+            EditarCategoriaSheet(transacao: transacao, viewModel: viewModel)
+        }
     }
 
+    private var botaoConfiguracoes: some View {
+        Button(action: aoAbrirConfiguracoes) {
+            if #available(iOS 26.0, *) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 52, height: 52)
+                    .glassEffect(.regular.tint(AtribuicaoDasCores.destaque).interactive(), in: .circle)
+            } else {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 52, height: 52)
+                    .background(AtribuicaoDasCores.destaque)
+                    .clipShape(Circle())
+                    .shadow(color: Color.black.opacity(0.15), radius: 8, x: 0, y: 4)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Configurações")
+    }
+
+    /// Fase 2: quem sincroniza e categoriza é o SERVIDOR (POST /api/sincronizar).
+    /// O app não grava mais o documento inteiro, então a categoria corrigida à mão não se perde.
     private func sincronizarPluggy() {
         Task {
             sincronizando = true
             mensagemSincronizacao = nil
             defer { sincronizando = false }
 
-            let contas = contaConectadaViewModel.contas
-            if contas.isEmpty {
+            if contaConectadaViewModel.contas.isEmpty {
                 mensagemSincronizacao = "Nenhum banco conectado ainda."
                 return
             }
 
             do {
-                let firebaseRepository = FirebaseTransacaoRepository()
-                var totalSincronizado = 0
-
-                for conta in contas {
-                    let pluggyRepository = PluggyTransacaoRepository(
-                        accountId: conta.accountId,
-                        userId: Auth.auth().currentUser?.uid
-                    )
-                    let sincronizador = SicronizadorPluggy(
-                        pluggyRepository: pluggyRepository,
-                        firebaseRepository: firebaseRepository
-                    )
-                    totalSincronizado += try await sincronizador.sincronizar()
-                }
-
-                mensagemSincronizacao = "Sincronizadas \(totalSincronizado) transações com sucesso!"
+                let r = try await PluggyBackendClient.shared.sincronizar()
+                var partes = [
+                    "\(r.recebidas) transações conferidas",
+                    "\(r.novas) novas",
+                    "\(r.atualizadas) atualizadas",
+                ]
+                if r.preservadas > 0 { partes.append("\(r.preservadas) mantidas com a sua categoria") }
+                if r.falhas > 0 { partes.append("\(r.falhas) conta(s) com erro") }
+                mensagemSincronizacao = "Sincronizado: " + partes.joined(separator: ", ") + "."
             } catch {
                 mensagemSincronizacao = "Erro ao sincronizar: \(error.localizedDescription)"
             }

@@ -1,138 +1,203 @@
 import SwiftUI
 
+/// Dashboard · Opção A ("cartões suaves").
+/// Os gráficos ficam em `Components/DashboardCharts.swift`.
 struct DashboardView: View {
     let viewModel: TransacaoViewModel
 
+    @State private var periodo: PeriodoFiltro = .mesAtual
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Dashboard").font(.title2).bold()
-                    Text("Análise dos seus gastos no mês")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+            VStack(alignment: .leading, spacing: 28) {
+                cabecalho
 
                 switch viewModel.viewState {
                 case .carregando:
                     ProgressView()
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding()
+                        .padding(.vertical, 40)
                 case .erro(let mensagem):
                     Text(mensagem)
                         .foregroundStyle(.red)
                 case .sucesso(let transacoes):
-                    let total = viewModel.totalGasto(no: transacoes)
-                    let porCategoria = viewModel.valorPorCategoria(transacoes)
-                    let porDia = viewModel.gastoPorDia(transacoes)
-                    let topLojas = viewModel.topLojas(transacoes)
-
-                    HStack(spacing: 12) {
-                        MetricCard(titulo: "Total gasto", valor: formatarMoeda(total))
-                        MetricCard(titulo: "Transações", valor: "\(transacoes.count)")
-                    }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Gasto por dia").fontWeight(.semibold)
-                        
-                        VStack{
-                            DailyBarChart(dados: porDia)
-                        }
-                        .padding(26)
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray, lineWidth: 1))
-                    }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Gasto por categoria").fontWeight(.semibold)
-                        
-                        VStack {
-                            CategoryPieChart(dados: porCategoria)
-                        }
-                        .padding(26)
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray, lineWidth: 1))
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Top lojas").fontWeight(.semibold)
-                        
-                        VStack {
-                            StoreRanking(dados: topLojas)
-                        }
-                        .padding(26)
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray, lineWidth: 1))
-                    }
+                    conteudo(filtrar(transacoes, por: periodo))
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .background(CoresAdaptaveis.fundoTela)
     }
-}
 
-private struct MetricCard: View {
-    let titulo: String
-    let valor: String
+    // MARK: - 1. Cabeçalho
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(titulo).font(.caption).foregroundStyle(.secondary)
-            Text(valor)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
-    }
-}
-
-private struct StoreRanking: View {
-    let dados: [(loja: String, valor: Double)]
-
-    var body: some View {
-        VStack(spacing: 8) {
-            ForEach(Array(dados.enumerated()), id: \.offset) { index, item in
-                HStack {
-                    Text("\(index + 1). \(item.loja)")
-                        .lineLimit(1)
-                    Spacer()
-                    Text(formatarMoeda(item.valor))
-                        .fontWeight(.medium)
-                }
-                .padding(.vertical, 2)
+    private var cabecalho: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Dashboard")
+                    .font(.largeTitle.bold())
+                Text(descricaoDoPeriodo)
+                    .font(.subheadline)
+                    .foregroundStyle(DashboardCores.textoCinza)
             }
+            SeletorDePeriodo(selecionado: $periodo)
         }
     }
-}
 
-private struct DailyBarChart: View {
-    let dados: [(dia: String, valor: Double)]
+    private var descricaoDoPeriodo: String {
+        let formatador = DateFormatter()
+        formatador.locale = Locale(identifier: "pt_BR")
+        switch periodo {
+        case .ultimos7Dias:
+            return "Últimos 7 dias"
+        case .anoAtual:
+            formatador.dateFormat = "yyyy"
+            return formatador.string(from: Date())
+        default:
+            formatador.dateFormat = "LLLL 'de' yyyy"
+            let texto = formatador.string(from: Date())
+            return texto.prefix(1).uppercased() + texto.dropFirst()
+        }
+    }
 
-    var body: some View {
-        if dados.isEmpty {
-            Text("Sem dados no período.")
-                .foregroundStyle(.secondary)
-                .padding(.vertical, 8)
+    // MARK: - Conteúdo do período
+
+    @ViewBuilder
+    private func conteudo(_ filtradas: [Transacao]) -> some View {
+        let total = viewModel.totalGasto(no: filtradas)
+
+        CartaoDestaque(
+            titulo: tituloDoDestaque,
+            valor: total,
+            quantidade: filtradas.count
+        )
+
+        if total <= 0 {
+            Text("Sem gastos neste período.")
+                .font(.subheadline)
+                .foregroundStyle(DashboardCores.textoCinza)
         } else {
-            let maximo = dados.map(\.valor).max() ?? 1
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(dados, id: \.dia) { item in
-                        VStack(spacing: 4) {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(Color.accentColor)
-                                .frame(width: 22, height: max(8, CGFloat(item.valor / maximo) * 100))
-                            Text(item.dia)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
+            let serie = serieDeGastos(filtradas, periodo: periodo) { viewModel.totalGasto(no: $0) }
+
+            // 3. Gasto por dia
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    tituloDeSecao("Gasto por dia")
+                    Spacer()
+                    if let maior = pontoDeMaiorGasto(serie) {
+                        Text("Maior: \(maior.rotuloCompleto)")
+                            .font(.footnote)
+                            .foregroundStyle(DashboardCores.textoCinza)
                     }
                 }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 8)
+                GastoPorDiaChart(serie: serie)
+                    .padding(18)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(CoresAdaptaveis.superficie))
             }
-            .frame(height: 140)
+
+            // 4. Por categoria
+            VStack(alignment: .leading, spacing: 12) {
+                tituloDeSecao("Por categoria")
+                CategoriaDonutChart(dados: viewModel.valorPorCategoria(filtradas))
+                    .padding(18)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(CoresAdaptaveis.superficie))
+            }
+
+            // 5. Onde mais gastou
+            VStack(alignment: .leading, spacing: 12) {
+                tituloDeSecao("Onde mais gastou")
+                RankingLojasList(
+                    lojas: viewModel.topLojas(filtradas, limite: 5),
+                    transacoes: filtradas
+                )
+            }
         }
+    }
+
+    private var tituloDoDestaque: String {
+        switch periodo {
+        case .ultimos7Dias: return "Gasto nos últimos 7 dias"
+        case .anoAtual: return "Gasto no ano"
+        default: return "Gasto do mês"
+        }
+    }
+
+    private func tituloDeSecao(_ texto: String) -> some View {
+        Text(texto)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - Seletor de período (Mês · 7 dias · Ano)
+
+private struct SeletorDePeriodo: View {
+    @Binding var selecionado: PeriodoFiltro
+
+    private let opcoes: [(rotulo: String, periodo: PeriodoFiltro)] = [
+        ("Mês", .mesAtual),
+        ("7 dias", .ultimos7Dias),
+        ("Ano", .anoAtual)
+    ]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(opcoes, id: \.rotulo) { opcao in
+                let ativo = opcao.periodo == selecionado
+                Button {
+                    selecionado = opcao.periodo
+                } label: {
+                    Text(opcao.rotulo)
+                        .font(.subheadline.weight(ativo ? .semibold : .regular))
+                        .foregroundStyle(ativo ? DashboardCores.roxoTexto : DashboardCores.textoCinza)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background(Capsule().fill(ativo ? CoresAdaptaveis.seletorAtivo : Color.clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(ativo ? .isSelected : [])
+            }
+        }
+        .padding(4) // 36 + 4 + 4 = 44 pt de alvo de toque
+        .frame(minHeight: 44)
+        .background(Capsule().fill(CoresAdaptaveis.superficie))
+        .animation(.easeInOut(duration: 0.15), value: selecionado)
+    }
+}
+
+// MARK: - 2. Cartão de destaque
+
+private struct CartaoDestaque: View {
+    let titulo: String
+    let valor: Double
+    let quantidade: Int
+
+    @ScaledMetric(relativeTo: .largeTitle) private var tamanhoDoValor: CGFloat = 36
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(titulo)
+                .font(.subheadline)
+                .foregroundStyle(DashboardCores.rotuloDestaque)
+
+            Text(formatarMoeda(valor))
+                .font(.system(size: tamanhoDoValor, weight: .bold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            Text(quantidade == 1 ? "1 transação" : "\(quantidade) transações")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color.white.opacity(0.16)))
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 24).fill(AppColors.purpleDark_1))
+        .accessibilityElement(children: .combine)
     }
 }

@@ -5,12 +5,13 @@ struct TransactionsView: View {
 
     @State private var periodoSelecionado: PeriodoFiltro = .mesAtual
     @State private var categoriaSelecionada: String?
+    @State private var transacaoEditando: Transacao?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Transações").font(.title2)
-                Text("Acompanhe todos os seus gastos").foregroundStyle(.gray)
+                Text("Toque numa transação para corrigir a categoria").foregroundStyle(.gray)
 
                 switch viewModel.viewState {
                 case .carregando:
@@ -18,10 +19,9 @@ struct TransactionsView: View {
                 case .erro(let mensagem):
                     Text(mensagem)
                 case .sucesso(let todas):
-                    let categorias = Array(Set(todas.map(\.categoria))).sorted()
+                    let categorias = Array(Set(todas.map { $0.categoriaDefinicao.nomeExibicao })).sorted()
 
                     HStack {
-                        // Equivalente ao ExposedDropdownMenuBox de período.
                         Picker("Período", selection: $periodoSelecionado) {
                             Text("Este mês").tag(PeriodoFiltro.mesAtual)
                             Text("Mês passado").tag(PeriodoFiltro.mesPassado)
@@ -31,7 +31,6 @@ struct TransactionsView: View {
                         }
                         .pickerStyle(.menu)
 
-                        // Equivalente ao ExposedDropdownMenuBox de categoria.
                         Picker("Categoria", selection: $categoriaSelecionada) {
                             Text("Todas as categorias").tag(String?.none)
                             ForEach(categorias, id: \.self) { cat in
@@ -42,14 +41,18 @@ struct TransactionsView: View {
                     }
 
                     let porPeriodo = filtrar(todas, por: periodoSelecionado)
-                    let filtradas = categoriaSelecionada.map { cat in
-                        porPeriodo.filter { $0.categoria == cat }
-                    } ?? porPeriodo
+                    let filtradas = (categoriaSelecionada.map { cat in
+                        porPeriodo.filter { $0.categoriaDefinicao.nomeExibicao == cat }
+                    } ?? porPeriodo)
+                        .sorted { $0.data > $1.data }
 
-                    TransactionList(transacoes: filtradas)
+                    TransactionList(transacoes: filtradas, aoTocar: { transacaoEditando = $0 })
                 }
             }
             .padding(16)
+        }
+        .sheet(item: $transacaoEditando) { transacao in
+            EditarCategoriaSheet(transacao: transacao, viewModel: viewModel)
         }
     }
 }
