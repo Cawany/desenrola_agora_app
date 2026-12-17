@@ -8,6 +8,7 @@ nonisolated struct PluggyTransacaoDto: Decodable, Sendable {
     let amount: Double
     let date: String
     let category: String?
+    let type: String?
     let paymentData: PluggyPaymentDataDto?
 }
 
@@ -56,7 +57,12 @@ extension PluggyTransacaoDto {
             dataEmMillis = Int64(Date().timeIntervalSince1970 * 1000)
         }
 
-        let tipo = amount >= 0 ? "RECEITA" : "DESPESA"
+        let tipo: String
+            switch type {
+            case "DEBIT":  tipo = "DESPESA"
+            case "CREDIT": tipo = "RECEITA"
+            default:       tipo = amount >= 0 ? "RECEITA" : "DESPESA"
+        }
 
         return Transacao(
             id: id,

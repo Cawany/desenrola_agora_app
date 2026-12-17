@@ -3,13 +3,27 @@ import Observation
 
 enum PeriodoFiltro {
     case mesAtual, mesPassado, ultimos7Dias, anoAtual, tudo
+
+    func periodoResumo(hoje: Date = Date(), calendario: Calendar = .current) -> PeriodoResumo {
+        switch self {
+        case .mesAtual: return .mes(contendo: hoje)
+        case .mesPassado:
+            return .mes(contendo: calendario.date(byAdding: .month, value: -1, to: hoje) ?? hoje)
+        case .ultimos7Dias: return .ultimos7Dias(ate: hoje)
+        case .anoAtual: return .ano(contendo: hoje)
+        case .tudo: return .tudo
+        }
+    }
 }
 
 @Observable
 final class TransacaoViewModel {
     private let repository: TransacaoRepository
+    private let categorizacao = CategorizacaoRepository()
 
     private(set) var viewState: TransacaoViewState = .carregando
+    /// Padrões até as regras do Firestore serem publicadas e o `PreferenciasRepository` ser ligado.
+    private(set) var preferencias = Preferencias()
     private(set) var categorias: [Categoria] = [
         Categoria(id: "1", nome: "Alimentação"),
         Categoria(id: "2", nome: "Transporte"),
@@ -28,10 +42,6 @@ final class TransacaoViewModel {
     deinit { tarefaObservacao?.cancel() }
 
     private func observarTransacoes() {
-        // Agora que o protocolo usa `AsyncThrowingStream` (corrigido neste
-        // lote), este `do/catch` cumpre exatamente o papel do `.catch { }`
-        // do Kotlin: qualquer erro lançado dentro do stream (ex.: uma falha
-        // HTTP do PluggyTransacaoRepository) cai aqui.
         tarefaObservacao = Task {
             do {
                 for try await lista in repository.observarTransacoes() {
@@ -47,8 +57,6 @@ final class TransacaoViewModel {
         Task {
             do {
                 try await repository.salvarTransacao(transacao)
-                // Não precisa fazer nada aqui — observarTransacoes() já
-                // recebe a atualização sozinho, é tempo real.
             } catch {
                 viewState = .erro(mensagem: error.localizedDescription)
             }
@@ -69,77 +77,53 @@ final class TransacaoViewModel {
         categorias.removeAll { $0.id == id }
     }
 
-    // MARK: - Métricas
-    // Nota de nomenclatura: removi o prefixo "get" (getTotalGastoNoPeriodo
-    // -> totalGasto). Em Swift, esse prefixo não é idiomático — o padrão da
-    // própria Apple é nomear como se fosse uma frase (`total(no:)`).
+    // MARK: - Fase 2: corrigir categoria
 
-    func totalGasto(no transacoes: [Transacao]) -> Double {
-        transacoes.filter { !$0.isReceita }.reduce(0) { $0 + $1.valor }
+    /// Corrige a categoria de uma transação. Ela passa a ser "editada à mão" e o servidor nunca mais muda.
+    /// Com `lembrar`, grava a memória do favorecido e aplica a nova categoria às OUTRAS transações
+    /// do mesmo favorecido que não foram editadas à mão. Devolve quantas outras foram atualizadas.
+    @discardableResult
+    func corrigirCategoria(_ transacao: Transacao, para nova: CategoriaDefinicao, lembrar: Bool) async throws -> Int {
+        try await categorizacao.corrigirCategoria(transacaoId: transacao.id, para: nova)
+
+        guard lembrar, let chave = transacao.favorecidoChave else { return 0 }
+        try await categorizacao.lembrar(
+            chave: chave,
+            nomeFavorecido: transacao.favorecidoNome ?? transacao.loja,
+            categoria: nova
+        )
+
+        guard case .sucesso(let todas) = viewState else { return 0 }
+        let parecidas = todas.filter {
+            $0.id != transacao.id
+                && $0.favorecidoChave == chave
+                && !$0.categoriaEditadaAMao
+                && $0.categoriaId != nova.id
+        }
+        for outra in parecidas {
+            try await categorizacao.aplicarMemoria(transacaoId: outra.id, categoria: nova)
+        }
+        return parecidas.count
     }
 
-    //agrupa pelo id e nao pelo texto cru
-    func valorPorCategoria(_ transacoes: [Transacao]) -> [(categoria: String, valor: Double)] {
-        let despesas = transacoes.filter { !$0.isReceita }
-        let agrupadoPorId = Dictionary(grouping: despesas) {
-            CategoryCatalog.categoriaEfetiva(nomeSalvo: $0.categoria, descricaoDaTransacao: $0.loja).id
-        }
-        
-        return agrupadoPorId.map { _, lista in
-            let definicao = CategoryCatalog.categoriaEfetiva(
-                nomeSalvo: lista[0].categoria,
-                descricaoDaTransacao: lista[0].loja
-            )
-            let total = lista.reduce(0) { $0 + $1.valor }
-            return (categoria: definicao.nomeExibicao, valor: total)
-        }
+    // MARK: - Totais
+
+    /// Todos os números das telas saem daqui (e, por baixo, da `CalculadoraResumo`).
+    func resumo(_ transacoes: [Transacao], periodo: PeriodoFiltro) -> ResumoFinanceiro {
+        CalculadoraResumo.calcular(
+            transacoes,
+            periodo: periodo.periodoResumo(),
+            diaInicioMes: preferencias.diaInicioMesEfetivo,
+            contarEntreContasComoGasto: preferencias.contarEntreContasComoGasto ?? false
+        )
     }
 
-    func gastoPorDia(_ transacoes: [Transacao]) -> [(dia: String, valor: Double)] {
-        let formato = DateFormatter()
-        formato.dateFormat = "dd/MM"
-        formato.locale = Locale(identifier: "pt_BR")
-
-        let agrupado = Dictionary(grouping: transacoes.filter { !$0.isReceita }) {
-            formato.string(from: $0.dataComoDate)
-        }
-        return agrupado.map { (dia: $0.key, valor: $0.value.reduce(0) { $0 + $1.valor }) }
-    }
-
-    func topLojas(_ transacoes: [Transacao], limite: Int = 5) -> [(loja: String, valor: Double)] {
-        let agrupado = Dictionary(grouping: transacoes.filter { !$0.isReceita }) { $0.loja }
-        return agrupado
-            .map { (loja: $0.key, valor: $0.value.reduce(0) { $0 + $1.valor }) }
-            .sorted { $0.valor > $1.valor }
-            .prefix(limite)
-            .map { $0 }
-    }
-}
-
-/// Equivalente à função solta `filtrarPorPeriodo` do Kotlin (que também
-/// vivia fora da classe do ViewModel, como top-level function).
-func filtrar(_ transacoes: [Transacao], por periodo: PeriodoFiltro) -> [Transacao] {
-    let calendario = Calendar.current
-    let agora = Date()
-
-    switch periodo {
-    case .mesAtual:
-        return transacoes.filter {
-            calendario.isDate($0.dataComoDate, equalTo: agora, toGranularity: .month)
-        }
-    case .mesPassado:
-        guard let mesPassado = calendario.date(byAdding: .month, value: -1, to: agora) else { return [] }
-        return transacoes.filter {
-            calendario.isDate($0.dataComoDate, equalTo: mesPassado, toGranularity: .month)
-        }
-    case .ultimos7Dias:
-        guard let seteDiasAtras = calendario.date(byAdding: .day, value: -7, to: agora) else { return [] }
-        return transacoes.filter { $0.dataComoDate >= seteDiasAtras }
-    case .anoAtual:
-        return transacoes.filter {
-            calendario.isDate($0.dataComoDate, equalTo: agora, toGranularity: .year)
-        }
-    case .tudo:
-        return transacoes
+    /// Transações do período, inclusive as que não somam (para as listas).
+    func transacoes(_ transacoes: [Transacao], no periodo: PeriodoFiltro) -> [Transacao] {
+        CalculadoraResumo.filtrar(
+            transacoes,
+            periodo: periodo.periodoResumo(),
+            diaInicioMes: preferencias.diaInicioMesEfetivo
+        )
     }
 }

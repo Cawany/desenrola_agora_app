@@ -24,3 +24,58 @@ enum AppColors {
     static let purpleGrey40 = Color(hex: 0x625B71)
     static let pink40 = Color(hex: 0x7D5260)
 }
+
+// MARK: Paletas lilas - design system
+
+extension AppColors {
+    static let purpleDark_1 = Color(hex: 0x6D28D9)
+    static let purpleLight_1 = Color(hex: 0xA78BFA)
+    static let purpleLight_2 = Color(hex: 0xD6C7FF)
+    static let purpleLight_3 = Color(hex: 0xE9E3FF)
+    static let lightPurple_1 = Color(hex: 0xF5F3FF)
+}
+
+// papel das cores design system
+enum AtribuicaoDasCores {
+    /// Botão "+", ícone da engrenagem, ícone da aba selecionada.
+    static let destaque = AppColors.purpleDark_1
+    /// Ícones das abas não selecionadas.
+    static let inativo = AppColors.purpleLight_1
+    /// Pílula atrás da aba selecionada.
+    static let abaSelecionada = AppColors.purpleLight_2
+    /// Card "Gasto do mês".
+    static let gastoDoMes = AppColors.purpleLight_3
+    /// Círculo atrás da engrenagem.
+    static let engrenagemIcon = AppColors.purpleLight_3
+    /// Superfícies suaves (ex.: linhas de transação, se quiser tingi-las — hoje cinza do sistema).
+    static let superficiesClaras = AppColors.lightPurple_1
+}
+
+// MARK: - Cores adaptáveis (modo claro e escuro)
+
+extension Color {
+    /// Cria uma cor que muda sozinha conforme o modo do iPhone:
+    /// usa `claro` no modo claro e `escuro` no modo escuro.
+    init(claro: UInt, escuro: UInt) {
+        self.init(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: escuro))
+                : UIColor(Color(hex: claro))
+        })
+    }
+}
+
+/// Nomes antigos das cores do Dashboard e dos gráficos. Apontam para os tokens das abas
+/// (`Theme/TemaAbas.swift`); em telas novas, use `CorAbas` direto.
+enum CoresAdaptaveis {
+    static let fundoTela = CorAbas.fundoTela
+    /// Cartões, seletor de período e blocos de gráfico.
+    static let superficie = CorAbas.brand50
+    /// Trilho da barra de progresso e tracinho dos dias sem gasto.
+    static let trilho = CorAbas.brand100
+    static let textoSecundario = CorAbas.textoSecundario
+    /// Fundo do item ativo do seletor e quadrado da posição no ranking.
+    static let seletorAtivo = Color(claro: 0xFFFFFF, escuro: 0x3A3150)
+    /// Texto do item ativo do seletor.
+    static let textoDestaque = CorAbas.destaque
+}

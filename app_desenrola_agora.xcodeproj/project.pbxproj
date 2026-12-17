@@ -7,19 +7,49 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F6A7B8C9D0E1F3 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6A7B8C9D0E1F2 /* GoogleSignIn */; };
 		C0E873CB305DC37D00F21E5D /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = C0E873CA305DC37D00F21E5D /* FirebaseAuth */; };
 		C0E873CD305DC37E00F21E5D /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = C0E873CC305DC37E00F21E5D /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		D1A000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0E87354305DBFC200F21E5D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0E8735B305DBFC200F21E5D;
+			remoteInfo = app_desenrola_agora;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		C0E8735C305DBFC200F21E5D /* app_desenrola_agora.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = app_desenrola_agora.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0E873D0305DC6B200F21E5D /* app-desenrola-agora-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "app-desenrola-agora-Info.plist"; sourceTree = "<group>"; };
+		D1A000000000000000000002 /* app_desenrola_agoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = app_desenrola_agoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		C08BDBB230CB4A3B00867AFC /* Exceptions for "app_desenrola_agora" folder in "app_desenrola_agora" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Config/Config-Secrets.xcconfig",
+			);
+			target = C0E8735B305DBFC200F21E5D /* app_desenrola_agora */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		C0E8735E305DBFC200F21E5D /* app_desenrola_agora */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C08BDBB230CB4A3B00867AFC /* Exceptions for "app_desenrola_agora" folder in "app_desenrola_agora" target */,
+			);
 			path = app_desenrola_agora;
+			sourceTree = "<group>";
+		};
+		D1A000000000000000000003 /* app_desenrola_agoraTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = app_desenrola_agoraTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -30,6 +60,12 @@
 			files = (
 				C0E873CB305DC37D00F21E5D /* FirebaseAuth in Frameworks */,
 				C0E873CD305DC37E00F21E5D /* FirebaseFirestore in Frameworks */,
+				A1B2C3D4E5F6A7B8C9D0E1F3 /* GoogleSignIn in Frameworks */,
+			);
+		};
+		D1A000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -40,6 +76,7 @@
 			children = (
 				C0E873D0305DC6B200F21E5D /* app-desenrola-agora-Info.plist */,
 				C0E8735E305DBFC200F21E5D /* app_desenrola_agora */,
+				D1A000000000000000000003 /* app_desenrola_agoraTests */,
 				C0E8735D305DBFC200F21E5D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,6 +85,7 @@
 			isa = PBXGroup;
 			children = (
 				C0E8735C305DBFC200F21E5D /* app_desenrola_agora.app */,
+				D1A000000000000000000002 /* app_desenrola_agoraTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,10 +110,32 @@
 			packageProductDependencies = (
 				C0E873CA305DC37D00F21E5D /* FirebaseAuth */,
 				C0E873CC305DC37E00F21E5D /* FirebaseFirestore */,
+				A1B2C3D4E5F6A7B8C9D0E1F2 /* GoogleSignIn */,
 			);
 			productName = app_desenrola_agora;
 			productReference = C0E8735C305DBFC200F21E5D /* app_desenrola_agora.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D1A000000000000000000007 /* app_desenrola_agoraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1A000000000000000000009 /* Build configuration list for PBXNativeTarget "app_desenrola_agoraTests" */;
+			buildPhases = (
+				D1A000000000000000000006 /* Sources */,
+				D1A000000000000000000004 /* Frameworks */,
+				D1A000000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D1A000000000000000000008 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D1A000000000000000000003 /* app_desenrola_agoraTests */,
+			);
+			name = app_desenrola_agoraTests;
+			productName = app_desenrola_agoraTests;
+			productReference = D1A000000000000000000002 /* app_desenrola_agoraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -85,10 +145,14 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2700;
-				LastUpgradeCheck = 2700;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					C0E8735B305DBFC200F21E5D = {
 						CreatedOnToolsVersion = 27.0;
+					};
+					D1A000000000000000000007 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = C0E8735B305DBFC200F21E5D;
 					};
 				};
 			};
@@ -103,6 +167,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C0E873C9305DC37D00F21E5D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				A1B2C3D4E5F6A7B8C9D0E1F1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C0E8735D305DBFC200F21E5D /* Products */;
@@ -110,12 +175,18 @@
 			projectRoot = "";
 			targets = (
 				C0E8735B305DBFC200F21E5D /* app_desenrola_agora */,
+				D1A000000000000000000007 /* app_desenrola_agoraTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		C0E8735A305DBFC200F21E5D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D1A000000000000000000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -128,7 +199,20 @@
 			files = (
 			);
 		};
+		D1A000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D1A000000000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0E8735B305DBFC200F21E5D /* app_desenrola_agora */;
+			targetProxy = D1A000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C0E87365305DBFC400F21E5D /* Debug configuration for PBXProject "app_desenrola_agora" */ = {
@@ -168,6 +252,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 7UCY5A9QZ9;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -191,6 +276,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -233,6 +319,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 7UCY5A9QZ9;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -249,6 +336,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -259,12 +347,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = app_desenrola_agora.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 7UCY5A9QZ9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_REVERSED_CLIENT_ID = "";
 				INFOPLIST_FILE = "app-desenrola-agora-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Desenrola Agora";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -292,12 +383,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = app_desenrola_agora.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 7UCY5A9QZ9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_REVERSED_CLIENT_ID = "";
 				INFOPLIST_FILE = "app-desenrola-agora-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Desenrola Agora";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -320,6 +414,44 @@
 			};
 			name = Release;
 		};
+		D1A00000000000000000000A /* Debug configuration for PBXNativeTarget "app_desenrola_agoraTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7UCY5A9QZ9;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "cw.app-desenrola-agoraTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/app_desenrola_agora.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/app_desenrola_agora";
+			};
+			name = Debug;
+		};
+		D1A00000000000000000000B /* Release configuration for PBXNativeTarget "app_desenrola_agoraTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7UCY5A9QZ9;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "cw.app-desenrola-agoraTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/app_desenrola_agora.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/app_desenrola_agora";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -339,9 +471,25 @@
 			);
 			defaultConfigurationName = Release;
 		};
+		D1A000000000000000000009 /* Build configuration list for PBXNativeTarget "app_desenrola_agoraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1A00000000000000000000A /* Debug configuration for PBXNativeTarget "app_desenrola_agoraTests" */,
+				D1A00000000000000000000B /* Release configuration for PBXNativeTarget "app_desenrola_agoraTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		A1B2C3D4E5F6A7B8C9D0E1F1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 10.1.0;
+			};
+		};
 		C0E873C9305DC37D00F21E5D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -353,6 +501,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A1B2C3D4E5F6A7B8C9D0E1F2 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1B2C3D4E5F6A7B8C9D0E1F1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
 		C0E873CA305DC37D00F21E5D /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0E873C9305DC37D00F21E5D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

@@ -7,6 +7,94 @@
 </head>
 <body style="margin:0;padding:0;">
 <script>
+  // ===== DIAGNÓSTICO TEMPORÁRIO (retirar depois de resolver o MeuPluggy) =====
+  // Nunca envia tokens nem dados pessoais: só nomes de eventos, chaves,
+  // origens e URLs com os VALORES dos parâmetros escondidos.
+  function urlSegura(texto) {
+    try {
+      var u = new URL(texto, window.location.href);
+      var nomes = [];
+      u.searchParams.forEach(function (_v, nome) { nomes.push(nome + '=…'); });
+      return u.origin + u.pathname + (nomes.length ? '?' + nomes.join('&') : '') + (u.hash ? '#…' : '');
+    } catch (e) {
+      return '(url inválida)';
+    }
+  }
+
+  function pareceUrl(valor) {
+    return typeof valor === 'string' && /^(https?:|[a-z][a-z0-9+.-]*:\/\/)/i.test(valor);
+  }
+
+  function diag(tipo, dados) {
+    try {
+      window.webkit.messageHandlers.pluggyBridge.postMessage({
+        evento: 'diagnostico',
+        detalhe: tipo + ' ' + JSON.stringify(dados || {})
+      });
+    } catch (e) { /* ignora */ }
+  }
+
+  // 1) Chamadas a window.open feitas por ESTA página (o iframe tem o próprio window.open).
+  (function () {
+    var openOriginal = window.open;
+    window.open = function (url, alvo, recursos) {
+      diag('window.open', { url: url ? urlSegura(String(url)) : null, alvo: alvo || null });
+      return openOriginal.apply(window, arguments);
+    };
+  })();
+
+  // 2) Mensagens que chegam do iframe do widget.
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    var info = { origem: ev.origin, tipoDoDado: typeof d };
+    if (d && typeof d === 'object') {
+      info.chaves = Object.keys(d);
+      ['type', 'event', 'action', 'name'].forEach(function (k) {
+        if (typeof d[k] === 'string') info[k] = d[k];
+      });
+      Object.keys(d).forEach(function (k) {
+        if (pareceUrl(d[k])) info['url_' + k] = urlSegura(d[k]);
+      });
+    } else if (typeof d === 'string') {
+      info.inicio = pareceUrl(d) ? urlSegura(d) : d.slice(0, 40);
+    }
+    diag('message', info);
+  });
+
+  // 3) Atributos do iframe do widget (sandbox / allow).
+  function registrarIframes() {
+    var iframes = document.querySelectorAll('iframe');
+    if (!iframes.length) { diag('iframe', { encontrados: 0 }); return; }
+    iframes.forEach(function (f, i) {
+      diag('iframe', {
+        indice: i,
+        src: f.src ? urlSegura(f.src) : null,
+        sandbox: f.hasAttribute('sandbox') ? f.getAttribute('sandbox') : '(sem atributo sandbox)',
+        allow: f.getAttribute('allow')
+      });
+    });
+  }
+
+  diag('pagina', { origem: window.location.protocol + '//' + window.location.host });
+  // ===== FIM DO DIAGNÓSTICO =====
+
+  // CORREÇÃO: em bancos com autorização externa (MeuPluggy, Open Finance),
+  // a URL de autorização chega dentro do item (parameter.type === 'oauth'),
+  // mas o widget, rodando no app, não a abre. Então pedimos ao app que abra,
+  // uma única vez por URL. O widget continua consultando o item e avança
+  // sozinho quando a autorização termina.
+  var urlsOauthAbertas = {};
+  function abrirOauthSePreciso(payload) {
+    var item = payload && payload.item;
+    var par = item && item.parameter;
+    if (!par || par.type !== 'oauth' || typeof par.data !== 'string') return;
+    if (item.executionStatus !== 'WAITING_USER_INPUT') return;
+    if (par.data.indexOf('https://') !== 0) return;
+    if (urlsOauthAbertas[par.data]) return;
+    urlsOauthAbertas[par.data] = true;
+    window.webkit.messageHandlers.pluggyBridge.postMessage({ evento: 'abrirOauth', url: par.data });
+  }
+
   function iniciarConexao(connectToken) {
     try {
       if (typeof PluggyConnect === 'undefined') {
@@ -20,6 +108,43 @@
       const pluggyConnect = new PluggyConnect({
         connectToken: connectToken,
         includeSandbox: true,
+        forceOauthInBrowser: true,
+        // DIAGNÓSTICO: o widget abriu.
+        onOpen: function () {
+          diag('onOpen', {});
+          setTimeout(registrarIframes, 500);
+        },
+        // DIAGNÓSTICO: eventos intermediários do widget (v2: um objeto; v1: (evento, metadados)).
+        onEvent: function (a, b) {
+          var p = (a && typeof a === 'object') ? a : Object.assign({ event: a }, b || {});
+          var info = { nome: p.event || null, chaves: Object.keys(p) };
+          Object.keys(p).forEach(function (k) {
+            if (pareceUrl(p[k])) info['url_' + k] = urlSegura(p[k]);
+          });
+          // Só campos técnicos do item (nada de nome, CPF ou dados de conta).
+          if (p.item && typeof p.item === 'object') {
+            var it = p.item;
+            info.item = {
+              status: it.status || null,
+              executionStatus: it.executionStatus || null,
+              chavesDoItem: Object.keys(it)
+            };
+            var par = it.parameter;
+            if (par && typeof par === 'object') {
+              info.item.parametro = {
+                name: par.name || null,
+                type: par.type || null,
+                chaves: Object.keys(par),
+                dataEhUrl: pareceUrl(par.data),
+                url: pareceUrl(par.data) ? urlSegura(par.data) : null
+              };
+            } else {
+              info.item.parametro = par === undefined ? '(sem parameter)' : String(par);
+            }
+          }
+          diag('onEvent', info);
+          abrirOauthSePreciso(p);
+        },
         onSuccess: function (itemData) {
           window.webkit.messageHandlers.pluggyBridge.postMessage({
             evento: 'sucesso',
@@ -36,6 +161,7 @@
       });
 
       pluggyConnect.init();
+      setTimeout(registrarIframes, 3000); // DIAGNÓSTICO: caso onOpen não dispare
     } catch (e) {
       window.webkit.messageHandlers.pluggyBridge.postMessage({
         evento: 'erro',

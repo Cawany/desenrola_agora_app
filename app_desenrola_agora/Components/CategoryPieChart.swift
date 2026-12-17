@@ -1,31 +1,12 @@
 import SwiftUI
 
-/// Equivalente ao `GraficoPizzaCategoria` (Canvas + drawArc) do Android.
-/// SwiftUI também tem um `Canvas` nativo com API bem parecida — o
-/// `drawArc(startAngle, sweepAngle, useCenter)` do Compose vira um
-/// `Path.addArc` desenhado com `context.fill` aqui.
+/// Gráfico de pizza por categoria.
+/// Fase 2: as cores vêm do CategoryCatalog (um lugar só), e não mais de uma tabela própria.
 struct CategoryPieChart: View {
     let dados: [(categoria: String, valor: Double)]
-    
-    // cor fixa por categoria
-    private let coresPorCategoria: [String: Color] = [
-        "Mercado": Color(hex: 0x4A90D9), "Alimentação": Color(hex: 0x4A90D9), "Transporte": Color(hex: 0x2E8B57),
-        "Moradia": Color(hex: 0xD9A441), "Contas de casa": Color(hex: 0xD9A441), "Celular/Internet": Color(hex: 0x8E44AD),
-        "Lazer": Color(hex: 0xE74C3C), "Saúde": Color(hex: 0x16A085), "Cartão de crédito": Color(hex: 0x7F8C8D), "Outros": Color(hex: 0xB0AFAF)
-    ]
-    
-    // cor reserva
-    private let paletaReserva: [Color] = [
-        Color(hex: 0xCCCCFF), Color(hex: 0xB3B3E6), Color(hex: 0x9999CC),
-        Color(hex: 0x8080B3), Color(hex: 0x666699),
-    ]
-    
+
     private func cor(paraCategoria categoria: String) -> Color {
-        if let corFixa = coresPorCategoria[categoria] {
-            return corFixa
-        }
-        let indice = abs(categoria.hashValue) % paletaReserva.count
-        return paletaReserva[indice]
+        CategoryCatalog.resolver(categoria).cor
     }
 
     var body: some View {
