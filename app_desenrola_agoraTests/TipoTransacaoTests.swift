@@ -29,6 +29,28 @@ struct TipoTransacaoTests {
         #expect(TipoTransacao.de(pix) == .gasto)
     }
 
+    /// Paliativo até a Rodada 5: o servidor marca compras no cartão como transferência.
+    @Test(arguments: ["CREDITO", "DEBITO"])
+    func compraNoCartaoNuncaEhTransferencia(forma: String) {
+        var compra = transacao(80, "transferencias", loja: "COMPRA CARTAO MERCADINHO")
+        compra.formaPagamento = forma
+        #expect(TipoTransacao.de(compra) == .gasto)
+        #expect(compra.categoriaIdEfetivo == "outros")
+        #expect(compra.categoriaDefinicao.id == "outros")
+        #expect(compra.rotuloDoTipo == "Gasto")
+
+        let resumo = CalculadoraResumo.calcular([compra], periodo: .tudo)
+        #expect(resumo.gastos == 80)
+        #expect(resumo.transferencias == 0)
+        #expect(resumo.porCategoria.map(\.categoria.id) == ["outros"])
+    }
+
+    @Test func pixMarcadoComoTransferenciaContinuaTransferencia() {
+        var pix = transacao(80, "transferencias", loja: "PIX ENVIADO")
+        pix.formaPagamento = "PIX"
+        #expect(TipoTransacao.de(pix) == .transferencia(.paraOutraPessoa))
+    }
+
     @Test func descricaoNaoDecideEntrada() {
         #expect(TipoTransacao.de(transacao(50, "restaurantes", loja: "BAR DO SALARIO")) == .gasto)
     }

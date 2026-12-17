@@ -111,6 +111,8 @@ enum CategoryCatalog {
 extension Transacao {
     /// A categoria para exibir: pelo `categoriaId` (Fase 2) ou, nos documentos antigos, pelo texto.
     var categoriaDefinicao: CategoriaDefinicao {
+        // Mesma exceção de `categoriaIdEfetivo`: compra no cartão marcada como transferência.
+        if categoriaIdEfetivo == "outros", categoriaId == "transferencias" { return CategoryCatalog.outros }
         if let id = categoriaId, let definicao = CategoryCatalog.porId(id) {
             return definicao
         }
