@@ -3,7 +3,7 @@ import SwiftUI
 /// Gráfico "Gasto por categoria" da Home (Opção A · cartões suaves):
 /// rosca pequena à esquerda e legenda à direita, num cartão lilás sem borda.
 /// A rosca é o mesmo `CategoriaDonutChart` do Dashboard, em tamanho menor.
-/// Os dados chegam prontos de `viewModel.valorPorCategoria(_:)`: aqui só ordenamos.
+/// Os dados chegam prontos de `ResumoFinanceiro.porCategoria`: aqui só ordenamos.
 struct HomeCategoriaChart: View {
     let dados: [(categoria: String, valor: Double)]
 

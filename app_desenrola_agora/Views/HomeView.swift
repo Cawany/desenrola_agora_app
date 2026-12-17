@@ -30,15 +30,17 @@ struct HomeView: View {
                 case .erro(let mensagem):
                     Text(mensagem)
                 case .sucesso(let transacoes):
-                    let totalGasto = viewModel.totalGasto(no: transacoes)
-                    let gastoPorCategoria = viewModel.valorPorCategoria(transacoes)
+                    let resumo = viewModel.resumo(transacoes, periodo: .mesAtual)
+                    let gastoPorCategoria = resumo.porCategoria.map {
+                        (categoria: $0.categoria.nomeExibicao, valor: $0.valor)
+                    }
                     let recentes = Array(
                         transacoes.sorted { $0.dataComoDate > $1.dataComoDate }.prefix(5)
                     )
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Gasto do mês").font(.caption).foregroundStyle(.black.opacity(0.7))
-                        Text(formatarMoeda(totalGasto)).font(.system(size: 32, weight: .bold)).foregroundStyle(.black)
+                        Text(formatarMoeda(resumo.total)).font(.system(size: 32, weight: .bold)).foregroundStyle(.black)
                         Text("Veja onde seu dinheiro está indo").font(.caption).foregroundStyle(.black.opacity(0.7))
                     }
                     .padding(24)
@@ -73,12 +75,13 @@ struct HomeView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(CorAbas.brand600)
                 .disabled(sincronizando)
 
                 if let mensagemSincronizacao {
                     Text(mensagemSincronizacao)
                         .font(.caption)
-                        .foregroundStyle(mensagemSincronizacao.hasPrefix("Erro") ? .red : Color.accentColor)
+                        .foregroundStyle(mensagemSincronizacao.hasPrefix("Erro") ? CorAbas.passouTexto : CorAbas.acao)
                 }
             }
             .padding(16)

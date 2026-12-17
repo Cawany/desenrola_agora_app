@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CategoriesView: View {
     let viewModel: CategoriaViewModel
+    /// Pedido vindo do menu "+": abre o formulário de nova categoria e volta a `false`.
+    @Binding var pedirNovaCategoria: Bool
 
     @State private var categoriaEditando: Categoria?
     @State private var dialogAberto = false
@@ -52,6 +54,13 @@ struct CategoriesView: View {
                 }
             }
             .padding(16)
+        }
+        // Rodada 4: passa a abrir a tela "Nova categoria" completa.
+        .onChange(of: pedirNovaCategoria, initial: true) {
+            guard pedirNovaCategoria else { return }
+            categoriaEditando = nil
+            dialogAberto = true
+            pedirNovaCategoria = false
         }
         .sheet(isPresented: $dialogAberto) {
             CategoryFormSheet(

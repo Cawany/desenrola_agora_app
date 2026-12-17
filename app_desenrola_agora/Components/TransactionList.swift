@@ -24,6 +24,14 @@ struct TransactionList: View {
         }
     }
 
+    private func cor(de tipo: TipoTransacao) -> Color {
+        switch tipo {
+        case .gasto: return CorAbas.textoPrimario
+        case .entrada: return CorAbas.entrada
+        case .transferencia: return CorAbas.transferencia
+        }
+    }
+
     private func linha(_ transacao: Transacao) -> some View {
         let categoria = transacao.categoriaDefinicao
         return HStack(spacing: 12) {
@@ -43,9 +51,16 @@ struct TransactionList: View {
                 .foregroundStyle(.gray)
             }
             Spacer()
-            Text("\(transacao.isReceita ? "+" : "-")\(formatarMoeda(transacao.valor))")
-                .foregroundStyle(transacao.isReceita ? Color(hex: 0x2E7D32) : .red)
-                .fontWeight(.semibold)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(transacao.dinheiroEntrou ? "+" : "−")\(formatarMoeda(transacao.valor))")
+                    .foregroundStyle(cor(de: transacao.tipoTransacao))
+                    .fontWeight(.semibold)
+                if transacao.tipoTransacao != .gasto {
+                    Text(transacao.rotuloDoTipo)
+                        .font(.caption2)
+                        .foregroundStyle(CorAbas.textoSecundario)
+                }
+            }
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))

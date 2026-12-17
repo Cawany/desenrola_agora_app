@@ -40,7 +40,7 @@ struct TransactionsView: View {
                         .pickerStyle(.menu)
                     }
 
-                    let porPeriodo = filtrar(todas, por: periodoSelecionado)
+                    let porPeriodo = viewModel.transacoes(todas, no: periodoSelecionado)
                     let filtradas = (categoriaSelecionada.map { cat in
                         porPeriodo.filter { $0.categoriaDefinicao.nomeExibicao == cat }
                     } ?? porPeriodo)

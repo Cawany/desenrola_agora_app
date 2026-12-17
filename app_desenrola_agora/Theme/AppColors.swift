@@ -65,18 +65,17 @@ extension Color {
     }
 }
 
-/// Cores que se adaptam ao modo claro/escuro (usadas no Dashboard e no gráfico da Home).
+/// Nomes antigos das cores do Dashboard e dos gráficos. Apontam para os tokens das abas
+/// (`Theme/TemaAbas.swift`); em telas novas, use `CorAbas` direto.
 enum CoresAdaptaveis {
-    /// Fundo da tela (branco no claro, preto do sistema no escuro).
-    static let fundoTela = Color(.systemBackground)
-    /// Cartões, seletor de período e cartão do gráfico da Home.
-    static let superficie = Color(claro: 0xF5F3FF, escuro: 0x221D33)
+    static let fundoTela = CorAbas.fundoTela
+    /// Cartões, seletor de período e blocos de gráfico.
+    static let superficie = CorAbas.brand50
     /// Trilho da barra de progresso e tracinho dos dias sem gasto.
-    static let trilho = Color(claro: 0xE9E3FF, escuro: 0x3A3150)
-    /// Textos cinza (secundários).
-    static let textoSecundario = Color(claro: 0x6B6878, escuro: 0xA9A4B8)
+    static let trilho = CorAbas.brand100
+    static let textoSecundario = CorAbas.textoSecundario
     /// Fundo do item ativo do seletor e quadrado da posição no ranking.
     static let seletorAtivo = Color(claro: 0xFFFFFF, escuro: 0x3A3150)
     /// Texto do item ativo do seletor.
-    static let textoDestaque = Color(claro: 0x4C1D95, escuro: 0xE9E3FF)
+    static let textoDestaque = CorAbas.destaque
 }

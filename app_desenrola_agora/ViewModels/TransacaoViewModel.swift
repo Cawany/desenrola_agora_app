@@ -3,6 +3,17 @@ import Observation
 
 enum PeriodoFiltro {
     case mesAtual, mesPassado, ultimos7Dias, anoAtual, tudo
+
+    func periodoResumo(hoje: Date = Date(), calendario: Calendar = .current) -> PeriodoResumo {
+        switch self {
+        case .mesAtual: return .mes(contendo: hoje)
+        case .mesPassado:
+            return .mes(contendo: calendario.date(byAdding: .month, value: -1, to: hoje) ?? hoje)
+        case .ultimos7Dias: return .ultimos7Dias(ate: hoje)
+        case .anoAtual: return .ano(contendo: hoje)
+        case .tudo: return .tudo
+        }
+    }
 }
 
 @Observable
@@ -11,6 +22,8 @@ final class TransacaoViewModel {
     private let categorizacao = CategorizacaoRepository()
 
     private(set) var viewState: TransacaoViewState = .carregando
+    /// Padrões até as regras do Firestore serem publicadas e o `PreferenciasRepository` ser ligado.
+    private(set) var preferencias = Preferencias()
     private(set) var categorias: [Categoria] = [
         Categoria(id: "1", nome: "Alimentação"),
         Categoria(id: "2", nome: "Transporte"),
@@ -93,73 +106,24 @@ final class TransacaoViewModel {
         return parecidas.count
     }
 
-    // MARK: - Métricas
+    // MARK: - Totais
 
-    /// Só o que é gasto de verdade: tira receitas, pagamento de fatura,
-    /// transferências entre as próprias contas e investimentos (Fase 2).
-    private func gastos(_ transacoes: [Transacao]) -> [Transacao] {
-        transacoes.filter { !$0.isReceita && $0.contaNoTotal }
+    /// Todos os números das telas saem daqui (e, por baixo, da `CalculadoraResumo`).
+    func resumo(_ transacoes: [Transacao], periodo: PeriodoFiltro) -> ResumoFinanceiro {
+        CalculadoraResumo.calcular(
+            transacoes,
+            periodo: periodo.periodoResumo(),
+            diaInicioMes: preferencias.diaInicioMesEfetivo,
+            contarEntreContasComoGasto: preferencias.contarEntreContasComoGasto ?? false
+        )
     }
 
-    func totalGasto(no transacoes: [Transacao]) -> Double {
-        gastos(transacoes).reduce(0) { $0 + $1.valor }
-    }
-
-    /// Agrupa pelo id da categoria (e não pelo texto cru), do maior para o menor.
-    func valorPorCategoria(_ transacoes: [Transacao]) -> [(categoria: String, valor: Double)] {
-        let agrupadoPorId = Dictionary(grouping: gastos(transacoes)) { $0.categoriaDefinicao.id }
-        return agrupadoPorId
-            .map { _, lista in
-                (categoria: lista[0].categoriaDefinicao.nomeExibicao,
-                 valor: lista.reduce(0) { $0 + $1.valor })
-            }
-            .sorted { $0.valor > $1.valor }
-    }
-
-    func gastoPorDia(_ transacoes: [Transacao]) -> [(dia: String, valor: Double)] {
-        let formato = DateFormatter()
-        formato.dateFormat = "dd/MM"
-        formato.locale = Locale(identifier: "pt_BR")
-
-        let agrupado = Dictionary(grouping: gastos(transacoes)) {
-            formato.string(from: $0.dataComoDate)
-        }
-        return agrupado.map { (dia: $0.key, valor: $0.value.reduce(0) { $0 + $1.valor }) }
-    }
-
-    func topLojas(_ transacoes: [Transacao], limite: Int = 5) -> [(loja: String, valor: Double)] {
-        let agrupado = Dictionary(grouping: gastos(transacoes)) { $0.loja }
-        return agrupado
-            .map { (loja: $0.key, valor: $0.value.reduce(0) { $0 + $1.valor }) }
-            .sorted { $0.valor > $1.valor }
-            .prefix(limite)
-            .map { $0 }
-    }
-}
-
-/// Equivalente à função solta `filtrarPorPeriodo` do Kotlin.
-func filtrar(_ transacoes: [Transacao], por periodo: PeriodoFiltro) -> [Transacao] {
-    let calendario = Calendar.current
-    let agora = Date()
-
-    switch periodo {
-    case .mesAtual:
-        return transacoes.filter {
-            calendario.isDate($0.dataComoDate, equalTo: agora, toGranularity: .month)
-        }
-    case .mesPassado:
-        guard let mesPassado = calendario.date(byAdding: .month, value: -1, to: agora) else { return [] }
-        return transacoes.filter {
-            calendario.isDate($0.dataComoDate, equalTo: mesPassado, toGranularity: .month)
-        }
-    case .ultimos7Dias:
-        guard let seteDiasAtras = calendario.date(byAdding: .day, value: -7, to: agora) else { return [] }
-        return transacoes.filter { $0.dataComoDate >= seteDiasAtras }
-    case .anoAtual:
-        return transacoes.filter {
-            calendario.isDate($0.dataComoDate, equalTo: agora, toGranularity: .year)
-        }
-    case .tudo:
-        return transacoes
+    /// Transações do período, inclusive as que não somam (para as listas).
+    func transacoes(_ transacoes: [Transacao], no periodo: PeriodoFiltro) -> [Transacao] {
+        CalculadoraResumo.filtrar(
+            transacoes,
+            periodo: periodo.periodoResumo(),
+            diaInicioMes: preferencias.diaInicioMesEfetivo
+        )
     }
 }

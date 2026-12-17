@@ -12,9 +12,11 @@ struct CategoriaDefinicao: Identifiable {
     let nomeExibicao: String
     let aliasesAntigos: [String]
     let cor: Color
+    /// Fundo do círculo atrás do ícone.
+    let corFundo: Color
     let icone: String
-    /// false = não é gasto novo (pagamento de fatura, entre minhas contas, investimento):
-    /// fica fora do "Gasto do mês" e do gráfico.
+    /// false = não é gasto novo (pagamento de fatura, entre minhas contas, investimento).
+    /// Espelha o catálogo do servidor. Quem decide o que soma é `TipoTransacao` + `CalculadoraResumo`.
     let contaNoTotal: Bool
 }
 
@@ -23,22 +25,22 @@ struct CategoriaDefinicao: Identifiable {
 /// Quem DECIDE a categoria agora é o servidor; o app só exibe e deixa corrigir.
 enum CategoryCatalog {
     static let todas: [CategoriaDefinicao] = [
-        item("mercado", "Mercado", 0x4A90D9, "cart.fill", aliases: ["Alimentação"]),
-        item("restaurantes", "Restaurantes", 0xE67E22, "fork.knife"),
+        item("mercado", "Mercado", PaletaCategoria.azul, "cart.fill", aliases: ["Alimentação"]),
+        item("restaurantes", "Restaurantes", PaletaCategoria.laranja, "fork.knife"),
         item("delivery", "Delivery", 0xFF6B6B, "takeoutbag.and.cup.and.straw.fill"),
-        item("transporte", "Transporte", 0x2E8B57, "car.fill"),
+        item("transporte", "Transporte", PaletaCategoria.verde, "car.fill"),
         item("transporte_app", "Transporte por app", 0x27AE60, "car.circle.fill"),
         item("compras_online", "Compras online", 0xF39C12, "shippingbox.fill"),
-        item("compras", "Compras", 0xD35400, "bag.fill"),
+        item("compras", "Compras", PaletaCategoria.roxo, "bag.fill"),
         item("assinaturas", "Assinaturas", 0xC0392B, "play.rectangle.fill"),
-        item("lazer", "Lazer", 0xE74C3C, "gamecontroller.fill"),
+        item("lazer", "Lazer", PaletaCategoria.rosa, "gamecontroller.fill"),
         item("moradia", "Moradia", 0xD9A441, "house.fill"),
-        item("contas_de_casa", "Contas de casa", 0xF0C05A, "bolt.fill"),
+        item("contas_de_casa", "Contas de casa", PaletaCategoria.ambar, "bolt.fill"),
         item("celular_internet", "Celular/Internet", 0x8E44AD, "wifi", aliases: ["Telecomunicações"]),
         item("saude", "Saúde", 0x16A085, "heart.fill"),
         item("educacao", "Educação", 0x2980B9, "book.fill"),
         item("tarifas", "Tarifas e juros", 0x95A5A6, "building.columns.fill"),
-        item("transferencias", "Transferências", 0x34495E, "arrow.left.arrow.right"),
+        item("transferencias", "Transferências", PaletaCategoria.transferencias, "arrow.left.arrow.right"),
         item("pagamento_fatura", "Pagamento de fatura", 0x7F8C8D, "creditcard.fill",
              total: false, aliases: ["Cartao de crédito", "Cartão de crédito"]),
         item("entre_minhas_contas", "Entre minhas contas", 0xBDC3C7, "arrow.triangle.2.circlepath",
@@ -49,11 +51,21 @@ enum CategoryCatalog {
     ]
 
     private static func item(
-        _ id: String, _ nome: String, _ cor: UInt, _ icone: String,
+        _ id: String, _ nome: String, _ cor: CorDeCategoria, _ icone: String,
         total: Bool = true, aliases: [String] = []
     ) -> CategoriaDefinicao {
         CategoriaDefinicao(id: id, nomeExibicao: nome, aliasesAntigos: aliases,
-                           cor: Color(hex: cor), icone: icone, contaNoTotal: total)
+                           cor: cor.icone, corFundo: cor.fundo, icone: icone, contaNoTotal: total)
+    }
+
+    /// Categorias fora da especificação visual: mantêm a cor de sempre, com o fundo derivado dela.
+    private static func item(
+        _ id: String, _ nome: String, _ cor: UInt, _ icone: String,
+        total: Bool = true, aliases: [String] = []
+    ) -> CategoriaDefinicao {
+        let cor = Color(hex: cor)
+        return item(id, nome, CorDeCategoria(icone: cor, fundo: cor.opacity(0.16)), icone,
+                    total: total, aliases: aliases)
     }
 
     static var outros: CategoriaDefinicao {
@@ -78,9 +90,10 @@ enum CategoryCatalog {
         if textoSalvo.trimmingCharacters(in: .whitespaces).isEmpty {
             return outros
         }
+        let cor = corReserva(paraTexto: textoSalvo)
         return CategoriaDefinicao(
             id: textoSalvo, nomeExibicao: textoSalvo, aliasesAntigos: [],
-            cor: corReserva(paraTexto: textoSalvo), icone: "tag.fill", contaNoTotal: true
+            cor: cor, corFundo: cor.opacity(0.16), icone: "tag.fill", contaNoTotal: true
         )
     }
 
@@ -103,9 +116,6 @@ extension Transacao {
         }
         return CategoryCatalog.resolver(categoria)
     }
-
-    /// false para pagamento de fatura, entre minhas contas e investimentos.
-    var contaNoTotal: Bool { categoriaDefinicao.contaNoTotal }
 
     /// true quando a usuária escolheu a categoria à mão.
     var categoriaEditadaAMao: Bool { categoriaFonte == CategoriaFonte.usuario.rawValue }

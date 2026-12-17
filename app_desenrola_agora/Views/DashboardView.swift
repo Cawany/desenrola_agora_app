@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dashboard · Opção A ("cartões suaves").
+/// Aba "Gastos" (antigo Dashboard).
 /// Os gráficos ficam em `Components/DashboardCharts.swift`.
 struct DashboardView: View {
     let viewModel: TransacaoViewModel
@@ -21,7 +21,7 @@ struct DashboardView: View {
                     Text(mensagem)
                         .foregroundStyle(.red)
                 case .sucesso(let transacoes):
-                    conteudo(filtrar(transacoes, por: periodo))
+                    conteudo(viewModel.resumo(transacoes, periodo: periodo))
                 }
             }
             .padding(.horizontal, 20)
@@ -36,7 +36,7 @@ struct DashboardView: View {
     private var cabecalho: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Dashboard")
+                Text("Gastos")
                     .font(.largeTitle.bold())
                 Text(descricaoDoPeriodo)
                     .font(.subheadline)
@@ -65,21 +65,19 @@ struct DashboardView: View {
     // MARK: - Conteúdo do período
 
     @ViewBuilder
-    private func conteudo(_ filtradas: [Transacao]) -> some View {
-        let total = viewModel.totalGasto(no: filtradas)
-
+    private func conteudo(_ resumo: ResumoFinanceiro) -> some View {
         CartaoDestaque(
             titulo: tituloDoDestaque,
-            valor: total,
-            quantidade: filtradas.count
+            valor: resumo.total,
+            quantidade: resumo.quantidade
         )
 
-        if total <= 0 {
+        if resumo.total <= 0 {
             Text("Sem gastos neste período.")
                 .font(.subheadline)
                 .foregroundStyle(DashboardCores.textoCinza)
         } else {
-            let serie = serieDeGastos(filtradas, periodo: periodo) { viewModel.totalGasto(no: $0) }
+            let serie = serieDeGastos(resumo, periodo: periodo)
 
             // 3. Gasto por dia
             VStack(alignment: .leading, spacing: 12) {
@@ -100,7 +98,9 @@ struct DashboardView: View {
             // 4. Por categoria
             VStack(alignment: .leading, spacing: 12) {
                 tituloDeSecao("Por categoria")
-                CategoriaDonutChart(dados: viewModel.valorPorCategoria(filtradas))
+                CategoriaDonutChart(dados: resumo.porCategoria.map {
+                    (categoria: $0.categoria.nomeExibicao, valor: $0.valor)
+                })
                     .padding(18)
                     .background(RoundedRectangle(cornerRadius: 20).fill(CoresAdaptaveis.superficie))
             }
@@ -108,10 +108,7 @@ struct DashboardView: View {
             // 5. Onde mais gastou
             VStack(alignment: .leading, spacing: 12) {
                 tituloDeSecao("Onde mais gastou")
-                RankingLojasList(
-                    lojas: viewModel.topLojas(filtradas, limite: 5),
-                    transacoes: filtradas
-                )
+                RankingDestinatariosList(destinatarios: Array(resumo.porDestinatario.prefix(5)))
             }
         }
     }
@@ -197,7 +194,7 @@ private struct CartaoDestaque: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 24).fill(AppColors.purpleDark_1))
+        .background(RoundedRectangle(cornerRadius: 24).fill(CorAbas.brand600))
         .accessibilityElement(children: .combine)
     }
 }

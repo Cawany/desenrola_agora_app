@@ -26,68 +26,46 @@ struct PontoDeGasto: Identifiable {
     let valor: Double
 }
 
-/// Monta TODAS as colunas do período, em ordem, inclusive as de valor zero.
-/// - Mês: do dia 1 ao último dia do mês de `hoje`.
-/// - 7 dias: os últimos 7 dias, terminando em `hoje`.
-/// - Ano: 12 colunas, de janeiro a dezembro.
-/// `soma` decide o que conta como gasto (use `viewModel.totalGasto(no:)`).
+/// Transforma os totais por data do resumo em colunas com rótulo, inclusive as de valor zero.
+/// - Mês: um dia por coluna. - 7 dias: idem. - Ano: um mês por coluna.
 func serieDeGastos(
-    _ transacoes: [Transacao],
+    _ resumo: ResumoFinanceiro,
     periodo: PeriodoFiltro,
-    hoje: Date = Date(),
-    calendario: Calendar = .current,
-    soma: ([Transacao]) -> Double
+    calendario: Calendar = .current
 ) -> [PontoDeGasto] {
     switch periodo {
     case .anoAtual:
-        let ano = calendario.component(.year, from: hoje)
-        let doAno = transacoes.filter { calendario.component(.year, from: $0.dataComoDate) == ano }
-        let porMes = Dictionary(grouping: doAno) { calendario.component(.month, from: $0.dataComoDate) }
-        let iniciais = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-        let nomes = formatadorPtBR("LLLL").standaloneMonthSymbols ?? []
-        return (1...12).map { mes in
-            PontoDeGasto(
-                id: mes,
-                rotuloEixo: iniciais[mes - 1],
-                rotuloCompleto: nomes.indices.contains(mes - 1) ? nomes[mes - 1] : "\(mes)",
-                valor: soma(porMes[mes] ?? [])
+        let formatoMes = formatadorPtBR("LLLL")
+        return resumo.porMes.enumerated().map { indice, mes in
+            let nome = formatoMes.string(from: mes.data)
+            return PontoDeGasto(
+                id: indice, rotuloEixo: nome.prefix(1).uppercased(), rotuloCompleto: nome, valor: mes.valor
             )
         }
 
     case .ultimos7Dias:
-        let inicioDeHoje = calendario.startOfDay(for: hoje)
-        let dias = (0..<7).reversed().compactMap {
-            calendario.date(byAdding: .day, value: -$0, to: inicioDeHoje)
-        }
         let iniciaisSemana = ["D", "S", "T", "Q", "Q", "S", "S"] // domingo = 1
         let formatoDia = formatadorPtBR("dd/MM")
-        return dias.enumerated().map { indice, dia in
-            let doDia = transacoes.filter { calendario.isDate($0.dataComoDate, inSameDayAs: dia) }
-            return PontoDeGasto(
+        return resumo.porDia.enumerated().map { indice, dia in
+            PontoDeGasto(
                 id: indice,
-                rotuloEixo: iniciaisSemana[calendario.component(.weekday, from: dia) - 1],
-                rotuloCompleto: formatoDia.string(from: dia),
-                valor: soma(doDia)
+                rotuloEixo: iniciaisSemana[calendario.component(.weekday, from: dia.data) - 1],
+                rotuloCompleto: formatoDia.string(from: dia.data),
+                valor: dia.valor
             )
         }
 
-    default: // .mesAtual (e qualquer outro período cai no mês de `hoje`)
-        guard
-            let intervalo = calendario.range(of: .day, in: .month, for: hoje),
-            let inicioDoMes = calendario.date(from: calendario.dateComponents([.year, .month], from: hoje))
-        else { return [] }
-        let doMes = transacoes.filter { calendario.isDate($0.dataComoDate, equalTo: hoje, toGranularity: .month) }
-        let porDia = Dictionary(grouping: doMes) { calendario.component(.day, from: $0.dataComoDate) }
-        let ultimoDia = intervalo.count
-        let diasComRotulo: Set<Int> = [1, 8, 15, 22, ultimoDia]
+    default:
         let formatoDia = formatadorPtBR("dd/MM")
-        return (1...ultimoDia).map { dia in
-            let data = calendario.date(byAdding: .day, value: dia - 1, to: inicioDoMes) ?? inicioDoMes
+        let ultimo = resumo.porDia.count - 1
+        return resumo.porDia.enumerated().map { indice, dia in
+            let temRotulo = [0, 7, 14, 21, ultimo].contains(indice)
             return PontoDeGasto(
-                id: dia,
-                rotuloEixo: diasComRotulo.contains(dia) ? String(format: "%02d", dia) : nil,
-                rotuloCompleto: formatoDia.string(from: data),
-                valor: soma(porDia[dia] ?? [])
+                id: indice,
+                rotuloEixo: temRotulo
+                    ? String(format: "%02d", calendario.component(.day, from: dia.data)) : nil,
+                rotuloCompleto: formatoDia.string(from: dia.data),
+                valor: dia.valor
             )
         }
     }
@@ -158,7 +136,7 @@ struct GastoPorDiaChart: View {
 
     private func cor(de ponto: PontoDeGasto, maior: PontoDeGasto?) -> Color {
         if ponto.valor <= 0 { return CoresAdaptaveis.trilho }
-        return ponto.id == maior?.id ? AppColors.purpleDark_1 : AppColors.purpleLight_1
+        return ponto.id == maior?.id ? CorAbas.destaque : CorAbas.brand400
     }
 
     private func descricaoAcessivel(_ maior: PontoDeGasto?) -> String {
@@ -290,31 +268,29 @@ struct CategoriaDonutChart: View {
 
 // MARK: - Onde mais gastou
 
-struct RankingLojasList: View {
-    /// Saída de `viewModel.topLojas(_:limite:)`, já em ordem decrescente.
-    let lojas: [(loja: String, valor: Double)]
-    /// Transações do período, usadas para descobrir a categoria de cada loja.
-    let transacoes: [Transacao]
+struct RankingDestinatariosList: View {
+    /// Saída de `ResumoFinanceiro.porDestinatario`, já em ordem decrescente.
+    let destinatarios: [TotalPorDestinatario]
 
     var body: some View {
-        let maiorValor = lojas.map(\.valor).max() ?? 0
+        let maiorValor = destinatarios.first?.valor ?? 0
 
         VStack(spacing: 10) {
-            ForEach(Array(lojas.enumerated()), id: \.offset) { indice, item in
+            ForEach(Array(destinatarios.enumerated()), id: \.element.id) { indice, item in
                 VStack(spacing: 10) {
                     HStack(spacing: 12) {
                         Text("\(indice + 1)")
                             .font(.subheadline.bold())
-                            .foregroundStyle(AppColors.purpleDark_1)
+                            .foregroundStyle(CorAbas.destaque)
                             .frame(width: 36, height: 36)
                             .background(RoundedRectangle(cornerRadius: 12).fill(CoresAdaptaveis.seletorAtivo))
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.loja)
+                            Text(item.nome)
                                 .font(.subheadline.bold())
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                            Text(categoria(daLoja: item.loja))
+                            Text(item.categoria.nomeExibicao)
                                 .font(.footnote)
                                 .foregroundStyle(DashboardCores.textoCinza)
                                 .lineLimit(1)
@@ -336,11 +312,6 @@ struct RankingLojasList: View {
             }
         }
     }
-
-    private func categoria(daLoja loja: String) -> String {
-        guard let transacao = transacoes.first(where: { $0.loja == loja }) else { return "" }
-        return CategoryCatalog.resolver(transacao.categoria).nomeExibicao
-    }
 }
 
 private struct BarraDeProgresso: View {
@@ -351,7 +322,7 @@ private struct BarraDeProgresso: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(CoresAdaptaveis.trilho)
                 Capsule()
-                    .fill(AppColors.purpleLight_1)
+                    .fill(CorAbas.brand400)
                     .frame(width: geometria.size.width * min(max(fracao, 0), 1))
             }
         }

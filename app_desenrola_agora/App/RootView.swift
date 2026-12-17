@@ -15,6 +15,8 @@ struct RootView: View {
     @State private var rotaAtual: Route = .home
     @State private var mostrandoConectarBanco = false
     @State private var mostrandoConfiguracoes = false
+    @State private var menuAberto = false
+    @State private var pedirNovaCategoria = false
 
     init(
         authRepository: AuthRepository,
@@ -44,9 +46,11 @@ struct RootView: View {
                 telaPrincipal
                     .comBarraNav(
                         rotaAtual: rotaAtual,
+                        menuAberto: $menuAberto,
                         aoNavegar: { novaRota in rotaAtual = novaRota },
-                        aoClicarEmAdicionar: {}
+                        aoEscolher: executar
                     )
+                    .tint(CorAbas.acao)
                     .transition(.opacity)
             }
         }
@@ -94,6 +98,23 @@ struct RootView: View {
                     mostrandoConectarBanco = true
                 }
             )
+            .tint(CorAbas.acao)
+        }
+    }
+
+    /// Leva cada opção do menu "+" ao seu destino.
+    private func executar(_ opcao: OpcaoDoMenu) {
+        menuAberto = false
+        switch opcao {
+        case .gasto, .entrada, .transferencia:
+            break // Rodada 3: abre "Nova transação" com o tipo já marcado
+        case .conta:
+            mostrandoConectarBanco = true
+        case .novaCategoria:
+            rotaAtual = .categoria
+            pedirNovaCategoria = true
+        case .orcamento:
+            rotaAtual = .categoria // Rodada 4: bloco "Orçamento do mês"
         }
     }
 
@@ -109,10 +130,10 @@ struct RootView: View {
             )
         case .transacoes:
             TransactionsView(viewModel: transacaoViewModel)
-        case .dashboard:
+        case .gastos:
             DashboardView(viewModel: transacaoViewModel)
         case .categoria:
-            CategoriesView(viewModel: categoriaViewModel)
+            CategoriesView(viewModel: categoriaViewModel, pedirNovaCategoria: $pedirNovaCategoria)
         case .conectarBanco:
             EmptyView() // não faz parte da barra — acessado via fullScreenCover
         }

@@ -23,20 +23,11 @@ struct Transacao: Codable, Identifiable, Equatable {
     var favorecidoChave: String? = nil   // chave da memória do favorecido
     var favorecidoNome: String? = nil    // nome para mostrar ("Imobiliária Lar")
 
+    /// "Ocultar dos relatórios": continua na lista, mas não soma em nenhum total.
+    var ocultoRelatorios: Bool? = nil
+
     /// Conveniência que não existe no Kotlin original.
     var dataComoDate: Date {
         Date(timeIntervalSince1970: Double(data) / 1000)
-    }
-
-    /// Equivalente exato ao `fun isReceita(): Boolean` do Kotlin.
-    var isReceita: Bool {
-        if tipo.caseInsensitiveCompare("RECEITA") == .orderedSame
-            || tipo.caseInsensitiveCompare("ENTRADA") == .orderedSame {
-            return true
-        }
-        let c = categoria.lowercased()
-        let l = loja.lowercased()
-        return c.contains("salary") || c.contains("salário") || c.contains("salario") || c.contains("renda")
-            || l.contains("salario") || l.contains("salário")
     }
 }

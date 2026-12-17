@@ -7,7 +7,7 @@ import Foundation
 enum Route: String, Hashable {
     case home
     case transacoes
-    case dashboard
+    case gastos
     case categoria
     case conectarBanco
 }
